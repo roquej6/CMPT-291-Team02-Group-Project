@@ -26,7 +26,7 @@ namespace MovieRentalApp
 
         private void btnMovieActor_Click(object sender, EventArgs e)
         {
-            new ReportsForm().ShowDialog();
+            new MovieActorForm().ShowDialog();
         }
 
         private void btnRental_Click(object sender, EventArgs e)
@@ -42,6 +42,11 @@ namespace MovieRentalApp
         private void btnReports_Click(object sender, EventArgs e)
         {
             new ReportsForm().ShowDialog();
+        }
+
+        private void MainMenuForm_Load(object sender, EventArgs e)
+        {
+
         }
     }
 }
