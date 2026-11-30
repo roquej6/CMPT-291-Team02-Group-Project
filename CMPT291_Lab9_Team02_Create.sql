@@ -144,3 +144,7 @@ CREATE TABLE dbo.processes (
 );
 
 GO
+
+CREATE INDEX IX_rental_rentalid ON rental (rental_id); 
+
+GO

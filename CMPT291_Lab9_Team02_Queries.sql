@@ -139,4 +139,3 @@ Where m.movie_id IN (
     Where rating >= @RatingValue )
 Group By m.movie_id, m.title
 Order BY avg_rating DESC;
-
