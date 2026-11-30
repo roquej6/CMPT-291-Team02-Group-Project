@@ -74,6 +74,20 @@ namespace MovieRentalApp
         }
         private void btnRemoveActor_Click(object sender, EventArgs e)
         {
+            //check if there are actors to remove
+            if (dgvActors.Rows.Count == 0)
+            {
+                MessageBox.Show(
+                    "Error: There are no actors linked to this movie to remove.",
+                    "No Actors to Remove",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+                return;
+            }
+
+
+
             if (dgvActors.SelectedRows.Count == 0)
             {
                 MessageBox.Show("Please select an actor to remove.");
