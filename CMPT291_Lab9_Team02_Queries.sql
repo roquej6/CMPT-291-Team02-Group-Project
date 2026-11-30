@@ -12,40 +12,6 @@
 USE MovieRental_Team02
 Go
 
--- BR-10 five-unexpired-link-limit
-select c.customer_id, c.name AS customerName, count(*) AS total_rentals
-From customer AS c 
-    join renting as r ON c.customer_id = r.customer_id 
-    join rental As rt on r.rental_id = rt.rental_id
-where rt.expired = 0
-Group by c.customer_id, c.name
-having count(*) > 5
-Order by total_rentals DESC
-
--- BR-10 customers at the link limit
-select c.customer_id, c.name AS customerName, count(*) AS total_rentals
-From customer AS c 
-    join renting as r ON c.customer_id = r.customer_id 
-    join rental As rt on r.rental_id = rt.rental_id
-where rt.expired = 0
-Group by c.customer_id, c.name
-having count(*) = 5
-Order by total_rentals DESC
-
--- BR-15 ratings by customers who never rented that movie
-select mr.rating, c.customer_id
-from movie_ratings as mr
-   full outer join customer as c on mr.customer_id = c.customer_id
-   full outer join renting as rg on c.customer_id = rg.customer_id
-where mr.rental_id is null and rg.rental_id is not null
-
--- BR-12 balance owed (by every customer)
-select c.customer_id, c.name AS customerName, count(*) * 5 AS total_charges
-From customer AS c 
-    join renting as r ON c.customer_id = r.customer_id 
-    join rental As rt on r.rental_id = rt.rental_id
-Group by c.customer_id, c.name
-
 -----------------------------------------------Report-------------------------------------------------------------------------
 
 -- Report #1 -> Monthly Rental Income
@@ -65,11 +31,11 @@ Order By year, month
 -- Table: customer, rental
 -- Requirements Met: Group By and aggregate function & joins three or more tables
 
-select c.customer_id, c.name AS customerName, count(*) AS total_rentals, count(*) * 5 AS total_charges
+select c.customer_id, c.name AS customerName, count(*) AS total_rentals, count(*) * 5 AS total_charges 
 From customer AS c 
-    join renting as r ON c.customer_id = r.customer_id 
-    join rental As rt on r.rental_id = rt.rental_id
-Group by c.customer_id, c.name
+join rental as r ON c.customer_id = r.customer_id 
+join rental As rt on r.rental_id = rt.rental_id 
+Group by c.customer_id, c.name 
 Order by total_rentals DESC
 
 
@@ -79,13 +45,11 @@ Order by total_rentals DESC
 -- Table: movie, rental, movie rating
 -- Requirements Met: Group by and aggrgate function & joins three or more tables
 
-Select TOP 5 WITH TIES m.title, g.genre, count(distinct r.rental_id) AS num_of_rentals, AVG(mr.rating) AS avg_rating
-From movie AS m 
-    join rental AS R ON m.movie_id = r.movie_id
-	join movie_genres AS g ON m.movie_id = g.movie_id
-	left join movie_ratings AS mr ON m.movie_id = mr.movie_id
-Group By m.movie_id, m.title, g.genre
-Order by num_of_rentals DESC
+Select TOP 5 WITH TIES m.title, m.genre, count(distinct r.rental_id) AS num_of_rentals, AVG(mr.rating) AS avg_rating From movie AS m 
+join rental AS R ON m.movie_id = r.movie_id 
+left join movie_ratings AS mr ON m.movie_id = mr.movie_id 
+Group By m.movie_id, m.title, m.genre Order by num_of_rentals DESC
+        
 -- How ranking handles ties: 
 --      The ranking is handle by the number of rentals, any ties with the 5th rank will also be added to the table
 
@@ -98,28 +62,18 @@ Order by num_of_rentals DESC
 
 
 DECLARE @FilterType VARCHAR(20) = 'Genre'; --filter by movie name "Title", genre "Genre", or customer name "Customer"
--- *we could add more types*
 
 DECLARE @FilterValue VARCHAR(50) = 'Action'; -- search based on filter type 
--- *for customer search, must write full name, partial name wont be able to search*
 
-Select r.date_added AS rental_date,
-        c.name AS customer_name,
-        m.title AS title,
-        g.genre AS genre,
-        e.name As processing_employee,
-        r.expired as status
-From rental AS r
-join renting As rt on r.rental_id = rt.rental_id
-join customer AS c ON rt.customer_id = c.customer_id
-join movie as m ON r.movie_id = m.movie_id
-join movie_genres AS g ON m.movie_id = g.movie_id
-join manage as mg on c.customer_id = mg.customer_id
-join employee as e on mg.employee_id = e.employee_id
-Where ((@FilterType = 'Title' AND m.title = @FilterValue) OR
-       (@FilterType = 'Genre' AND g.genre = @FilterValue)OR
-       (@FilterType = 'Customer' AND c.name = @FilterValue))
+Select r.date_added AS rental_date, c.name AS customer_name, m.title AS title, m.genre AS genre, e.name As processing_employee, r.expired as status 
+From rental AS r 
+join customer AS c ON r.customer_id = c.customer_id 
+join movie as m ON r.movie_id = m.movie_id 
+join manage as mg on c.customer_id = mg.customer_id 
+join employee as e on mg.employee_id = e.employee_id 
+Where ((@FilterType = 'Title' AND m.title like @FilterValue) OR (@FilterType = 'Genre' AND m.genre like @FilterValue) OR (@FilterType = 'Customer' AND c.name like @FilterValue)) 
 ORDER BY r.date_added DESC;
+                
 
 
 
@@ -130,12 +84,9 @@ ORDER BY r.date_added DESC;
 
 DECLARE @RatingValue INT = 5;
 
-Select m.title, count(mr.rating) AS num_of_ratings, AVG(cast(mr.rating AS float)) AS avg_rating
-From movie AS m
-join movie_ratings AS mr oN m.movie_id = mr.movie_id
-Where m.movie_id IN (
-    Select movie_id
-    From movie_ratings
-    Where rating >= @RatingValue )
-Group By m.movie_id, m.title
-Order BY avg_rating DESC;
+Select m.title, count(mr.rating) AS num_of_ratings, AVG(cast(mr.rating AS float)) AS avg_rating From movie AS m 
+join movie_ratings AS mr oN m.movie_id = mr.movie_id 
+Where m.movie_id IN 
+( Select movie_id From movie_ratings Where rating >= @RatingValue ) 
+Group By m.movie_id, m.title Order BY avg_rating DESC;
+                    
