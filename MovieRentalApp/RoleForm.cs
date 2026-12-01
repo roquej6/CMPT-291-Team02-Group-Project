@@ -17,7 +17,7 @@ namespace MovieRentalApp
             if (cboRole.Text == "Employee")
                 new MainMenuForm().ShowDialog();
             else if (cboRole.Text == "Customer")
-                new CustomerForm().ShowDialog();
+                new CustomerLoginForm().ShowDialog();
             else
                 MessageBox.Show("Choose a role first:");
         }
