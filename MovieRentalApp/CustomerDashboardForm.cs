@@ -92,6 +92,7 @@ namespace MovieRentalApp
         //Initiate the rental process for a selected movie. If the customer has already rented 5 movies, they cannot rent another one until one of their rentals expires.
         private void btnRent_Click(object sender, EventArgs e)
         {
+            //Check to see if the customer has reached the maximum number of active rentals
             if (!check_active_rental())
             {
                 return;
@@ -105,6 +106,19 @@ namespace MovieRentalApp
 
             string movieId = dgvSearchResult.CurrentRow.Cells["ID"].Value.ToString();
 
+            //checks to see if the movie is available for rent. If not, it will display a message to the customer.
+            DataTable dt = Db.Query(
+                "SELECT available FROM movie WHERE movie_id = @id",
+                Db.P("@id", SqlDbType.VarChar, 5, movieId));
+
+            if (dt.Rows.Count == 0 ||
+                !Convert.ToBoolean(dt.Rows[0]["available"]))
+            {
+                MessageBox.Show("This movie is currently unavailable.");
+                return;
+            }
+
+            //generate an identifier
             string rentalId = "R" + Guid.NewGuid().ToString("N").Substring(0, 4);
 
             string url = rentalId;
@@ -142,7 +156,6 @@ namespace MovieRentalApp
         {
             dgvSearchResult.DataSource = Db.Query(
             "SELECT " +
-            "r.rental_id AS [Rental ID], " +
             "m.title AS Title, " +
             "m.genre AS Genre, " +
             "r.URL AS URL, " +
