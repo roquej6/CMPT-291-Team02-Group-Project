@@ -118,6 +118,21 @@ namespace MovieRentalApp
                 return;
             }
 
+            //Check to see if the customer has already rented this movie. 
+            DataTable existingRental = Db.Query(
+                "SELECT rental_id FROM rental " +
+                "WHERE customer_id = @customerId " +
+                "AND movie_id = @movieId AND expired = 0",
+
+                Db.P("@customerId", SqlDbType.VarChar, 5, customerId),
+                Db.P("@movieId", SqlDbType.VarChar, 5, movieId));
+
+            if (existingRental.Rows.Count > 0)
+            {
+                MessageBox.Show("You have already rented this movie.");
+                return;
+            }
+
             //generate an identifier
             string rentalId = "R" + Guid.NewGuid().ToString("N").Substring(0, 4);
 
@@ -155,18 +170,19 @@ namespace MovieRentalApp
         private void LoadRentals()
         {
             dgvSearchResult.DataSource = Db.Query(
-            "SELECT " +
-            "m.title AS Title, " +
-            "m.genre AS Genre, " +
-            "r.URL AS URL, " +
-            "CASE WHEN r.expired = 1 THEN 'EXPIRED' ELSE 'ACTIVE' END AS Activity " +
-            "FROM rental AS r " +
-            "JOIN movie AS m ON r.movie_id = m.movie_id " +
-            "WHERE r.customer_id = @id " +
-            "ORDER BY r.expired, r.date_added DESC",
-            Db.P("@id", SqlDbType.VarChar, 5, customerId));
+                "SELECT " +
+                "r.rental_id AS [Rental ID], " +
+                "m.title AS Title, " +
+                "m.genre AS Genre, " +
+                "r.URL AS URL, " +
+                "CASE WHEN r.expired = 1 THEN 'EXPIRED' ELSE 'ACTIVE' END AS Activity " +
+                "FROM rental AS r " +
+                "JOIN movie AS m ON r.movie_id = m.movie_id " +
+                "WHERE r.customer_id = @id " +
+                "ORDER BY r.expired, r.date_added DESC",
 
-            //enable/disable buttons that doesnt make sense to click based on the current state of the form
+                Db.P("@id", SqlDbType.VarChar, 5, customerId));
+
             btnRent.Enabled = false;
             btnExpire.Enabled = true;
         }
